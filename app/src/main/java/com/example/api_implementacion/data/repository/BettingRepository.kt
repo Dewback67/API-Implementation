@@ -1,0 +1,117 @@
+package com.example.api_implementacion.data.repository
+
+import android.util.Log
+import com.example.api_implementacion.data.mapper.BettingMapper
+import com.example.api_implementacion.data.remote.SportApiService
+import com.example.api_implementacion.data.remote.TipsAuditApiService
+import com.example.api_implementacion.data.remote.dto.MarginsResponseDto
+import com.example.api_implementacion.data.remote.dto.PredictionDto
+import com.example.api_implementacion.model.MarginModel
+import com.example.api_implementacion.model.MatchModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class BettingRepository(
+    private val tipsAuditApiService: TipsAuditApiService,
+    private val sportApiService: SportApiService
+) {
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    suspend fun getPredictions(date: String? = null): Result<List<MatchModel>> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val element = tipsAuditApiService.getPredictionsElement()
+                val predictionDtos: List<PredictionDto> = parsePredictions(element)
+                
+                val currentDate = date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val fixturesMap = try {
+                    val response = sportApiService.getFixturesByDate(currentDate)
+                    if (response.success && response.data != null) {
+                        response.data.associateBy { "${it.homeTeam}_${it.awayTeam}".lowercase() }
+                    } else {
+                        emptyMap()
+                    }
+                } catch (e: Exception) {
+                    Log.w("BettingRepository", "SportAPI fetch failed: ${e.message}")
+                    emptyMap()
+                }
+
+                val matches = predictionDtos.map { pred ->
+                    val key = "${pred.home}_${pred.away}".lowercase()
+                    val fixture = fixturesMap[key]
+                    BettingMapper.mapPredictionToMatch(pred, fixture)
+                }
+                Result.success(matches)
+            } catch (e: Exception) {
+                Log.e("BettingRepository", "Error loading predictions: ${e.message}", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun getMargins(): Result<List<MarginModel>> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val element = tipsAuditApiService.getMarginsElement()
+                val response = json.decodeFromJsonElement<MarginsResponseDto>(element)
+                val margins = response.bookmakers.map {
+                    MarginModel(
+                        bookmaker = it.name,
+                        margin = it.avgMargin * 100
+                    )
+                }
+                Result.success(margins)
+            } catch (e: Exception) {
+                Log.e("BettingRepository", "Error loading margins: ${e.message}", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun getMatchDetail(id: String): Result<MatchModel?> {
+        return withContext(Dispatchers.IO) {
+            try {
+                val element = tipsAuditApiService.getPredictionsElement()
+                val predictionDtos = parsePredictions(element)
+                val prediction = predictionDtos.find { id.toIntOrNull() == it.id }
+                if (prediction != null) {
+                    var fixture: com.example.api_implementacion.data.remote.dto.FixtureDto? = null
+                    try {
+                        val detailResp = sportApiService.getFixtureDetail(id)
+                        if (detailResp.success) {
+                            fixture = detailResp.data
+                        }
+                    } catch (e: Exception) {
+                    }
+                    Result.success(BettingMapper.mapPredictionToMatch(prediction, fixture))
+                } else {
+                    Result.success(null)
+                }
+            } catch (e: Exception) {
+                Log.e("BettingRepository", "Error loading match detail: ${e.message}", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    private fun parsePredictions(element: JsonElement): List<PredictionDto> {
+        return when (element) {
+            is JsonArray -> json.decodeFromJsonElement(element)
+            is JsonObject -> {
+                val arr = element["predictions"] ?: element["matches"] ?: element["data"] ?: element["items"] ?: element.values.firstOrNull { it is JsonArray }
+                if (arr is JsonArray) {
+                    json.decodeFromJsonElement(arr)
+                } else {
+                    element.values.mapNotNull {
+                        try { json.decodeFromJsonElement<PredictionDto>(it) } catch (e: Exception) { null }
+                    }
+                }
+            }
+            else -> emptyList()
+        }
+    }
+}
