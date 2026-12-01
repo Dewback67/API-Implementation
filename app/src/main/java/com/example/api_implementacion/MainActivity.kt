@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                         composable("home") {
                             HomeScreen(
                                 uiState = uiState,
-                                onRefresh = { viewModel.loadPredictions() },
+                                onRefresh = { viewModel.refreshMatches(force = true) },
                                 onSelectLeague = { league -> viewModel.selectLeague(league) },
                                 onMatchClick = { match ->
                                     viewModel.selectMatch(match)
@@ -64,11 +64,12 @@ class MainActivity : ComponentActivity() {
                             val isFav = uiState.selectedMatch?.let { m ->
                                 m.id.toIntOrNull() in uiState.favoriteIds
                             } ?: false
+                            val currentMatch = uiState.matches.find { it.id == uiState.selectedMatch?.id } ?: uiState.selectedMatch
                             MatchDetailScreen(
-                                match = uiState.selectedMatch,
+                                match = currentMatch,
                                 isFavorite = isFav,
                                 onFavoriteClick = {
-                                    uiState.selectedMatch?.let { m -> viewModel.toggleFavorite(m) }
+                                    currentMatch?.let { m -> viewModel.toggleFavorite(m) }
                                 },
                                 onBack = { navController.popBackStack() }
                             )

@@ -45,6 +45,19 @@ fun HomeScreen(
         }
     }
 
+    val lastUpdateText = remember(uiState.lastUpdate) {
+        if (uiState.lastUpdate == null) {
+            "Nunca actualizado"
+        } else {
+            val diffMins = (System.currentTimeMillis() - uiState.lastUpdate) / (1000 * 60)
+            when {
+                diffMins < 1 -> "Actualizado hace un momento"
+                diffMins < 60 -> "Actualizado hace $diffMins min"
+                else -> "Actualizado hace ${diffMins / 60} h"
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -69,11 +82,35 @@ fun HomeScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
         ) {
+            if (uiState.softError != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        text = uiState.softError,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = lastUpdateText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(vertical = 2.dp)
+            )
+
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 4.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
