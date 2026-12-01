@@ -121,8 +121,8 @@ class BettingRepository @Inject constructor(
 
     fun observeMatches(): Flow<List<MatchModel>> {
         return combine(
-            cachedPredictionDao.observePredictions(),
-            cachedMatchEnrichmentDao.observeEnrichments()
+            cachedPredictionDao.observeAll(),
+            cachedMatchEnrichmentDao.observeAll()
         ) { predictions, enrichments ->
             val enrichMap = enrichments.associateBy { it.matchId }
             predictions.map { pred ->
@@ -137,7 +137,7 @@ class BettingRepository @Inject constructor(
 
     suspend fun hasCachedMatches(): Boolean {
         return withContext(Dispatchers.IO) {
-            cachedPredictionDao.getCount() > 0
+            cachedPredictionDao.count() > 0
         }
     }
 
@@ -145,8 +145,8 @@ class BettingRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val now = System.currentTimeMillis()
-                val lastUpdate = cachedPredictionDao.getLastUpdateTimestamp() ?: 0L
-                val count = cachedPredictionDao.getCount()
+                val lastUpdate = cachedPredictionDao.getLastUpdate() ?: 0L
+                val count = cachedPredictionDao.count()
 
                 if (!force && count > 0 && (now - lastUpdate < CachePolicy.PREDICTIONS_TTL_MS)) {
                     return@withContext Result.success(Unit)
@@ -177,7 +177,7 @@ class BettingRepository @Inject constructor(
                             } else null
                         }
                         if (enrichments.isNotEmpty()) {
-                            cachedMatchEnrichmentDao.replaceAll(enrichments)
+                            cachedMatchEnrichmentDao.upsertAll(enrichments)
                         }
                     }
                 } catch (e: Exception) {
@@ -196,7 +196,7 @@ class BettingRepository @Inject constructor(
     }
 
     fun observeMargins(): Flow<List<MarginModel>> {
-        return cachedMarginDao.observeMargins().map { entities ->
+        return cachedMarginDao.observeAll().map { entities ->
             entities.map { MarginModel(bookmaker = it.bookmaker, margin = it.margin) }
         }
     }
@@ -205,7 +205,7 @@ class BettingRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val now = System.currentTimeMillis()
-                val lastUpdate = cachedMarginDao.getLastMarginUpdateTimestamp() ?: 0L
+                val lastUpdate = cachedMarginDao.getLastUpdate() ?: 0L
                 if (!force && (now - lastUpdate < CachePolicy.MARGINS_TTL_MS)) {
                     return@withContext Result.success(Unit)
                 }

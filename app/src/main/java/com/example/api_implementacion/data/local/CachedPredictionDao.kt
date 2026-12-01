@@ -8,28 +8,28 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface CachedPredictionDao {
-    @Query("SELECT * FROM cached_predictions")
-    fun observePredictions(): Flow<List<CachedPredictionEntity>>
+abstract class CachedPredictionDao {
+    @Query("SELECT * FROM cached_predictions ORDER BY kickoffUtcMillis ASC")
+    abstract fun observeAll(): Flow<List<CachedPredictionEntity>>
 
     @Query("SELECT MAX(cachedAt) FROM cached_predictions")
-    fun observeLastUpdate(): Flow<Long?>
+    abstract fun observeLastUpdate(): Flow<Long?>
 
     @Query("SELECT MAX(cachedAt) FROM cached_predictions")
-    suspend fun getLastUpdateTimestamp(): Long?
+    abstract suspend fun getLastUpdate(): Long?
 
     @Query("SELECT COUNT(*) FROM cached_predictions")
-    suspend fun getCount(): Int
+    abstract suspend fun count(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(list: List<CachedPredictionEntity>)
+    abstract suspend fun insertAll(list: List<CachedPredictionEntity>)
 
     @Query("DELETE FROM cached_predictions")
-    suspend fun deleteAll()
+    abstract suspend fun clear()
 
     @Transaction
-    suspend fun replaceAll(list: List<CachedPredictionEntity>) {
-        deleteAll()
+    open suspend fun replaceAll(list: List<CachedPredictionEntity>) {
+        clear()
         insertAll(list)
     }
 }

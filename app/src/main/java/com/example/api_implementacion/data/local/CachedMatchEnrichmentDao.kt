@@ -8,19 +8,27 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface CachedMatchEnrichmentDao {
-    @Query("SELECT * FROM cached_enrichments")
-    fun observeEnrichments(): Flow<List<CachedMatchEnrichmentEntity>>
+abstract class CachedMatchEnrichmentDao {
+    @Query("SELECT * FROM cached_match_enrichment")
+    abstract fun observeAll(): Flow<List<CachedMatchEnrichmentEntity>>
+
+    @Query("SELECT * FROM cached_match_enrichment WHERE matchId = :id")
+    abstract fun observeById(id: Int): Flow<CachedMatchEnrichmentEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(list: List<CachedMatchEnrichmentEntity>)
+    abstract suspend fun insertAll(list: List<CachedMatchEnrichmentEntity>)
 
-    @Query("DELETE FROM cached_enrichments")
-    suspend fun deleteAll()
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsert(entity: CachedMatchEnrichmentEntity)
+
+    @Query("DELETE FROM cached_match_enrichment WHERE cachedAt < :timestamp")
+    abstract suspend fun deleteOlderThan(timestamp: Long)
+
+    @Query("DELETE FROM cached_match_enrichment")
+    abstract suspend fun clear()
 
     @Transaction
-    suspend fun replaceAll(list: List<CachedMatchEnrichmentEntity>) {
-        deleteAll()
+    open suspend fun upsertAll(list: List<CachedMatchEnrichmentEntity>) {
         insertAll(list)
     }
 }

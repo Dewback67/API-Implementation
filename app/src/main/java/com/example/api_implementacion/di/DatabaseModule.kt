@@ -7,6 +7,7 @@ import com.example.api_implementacion.data.local.CachedMarginDao
 import com.example.api_implementacion.data.local.CachedMatchEnrichmentDao
 import com.example.api_implementacion.data.local.CachedPredictionDao
 import com.example.api_implementacion.data.local.FavoriteMatchDao
+import com.example.api_implementacion.data.local.MIGRATION_1_2
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,7 +26,9 @@ object DatabaseModule {
             context,
             BettingDatabase::class.java,
             "betting_info.db"
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Provides

@@ -8,22 +8,25 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface CachedMarginDao {
+abstract class CachedMarginDao {
     @Query("SELECT * FROM cached_margins")
-    fun observeMargins(): Flow<List<CachedMarginEntity>>
+    abstract fun observeAll(): Flow<List<CachedMarginEntity>>
 
     @Query("SELECT MAX(cachedAt) FROM cached_margins")
-    suspend fun getLastMarginUpdateTimestamp(): Long?
+    abstract fun observeLastUpdate(): Flow<Long?>
+
+    @Query("SELECT MAX(cachedAt) FROM cached_margins")
+    abstract suspend fun getLastUpdate(): Long?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(list: List<CachedMarginEntity>)
+    abstract suspend fun insertAll(list: List<CachedMarginEntity>)
 
     @Query("DELETE FROM cached_margins")
-    suspend fun deleteAll()
+    abstract suspend fun clear()
 
     @Transaction
-    suspend fun replaceAll(list: List<CachedMarginEntity>) {
-        deleteAll()
+    open suspend fun replaceAll(list: List<CachedMarginEntity>) {
+        clear()
         insertAll(list)
     }
 }
