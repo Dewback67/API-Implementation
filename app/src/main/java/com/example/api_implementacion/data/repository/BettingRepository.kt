@@ -1,14 +1,20 @@
 package com.example.api_implementacion.data.repository
 
 import android.util.Log
+import com.example.api_implementacion.data.local.FavoriteMatchDao
 import com.example.api_implementacion.data.mapper.BettingMapper
+import com.example.api_implementacion.data.mapper.FavoriteMapper.toDomain
+import com.example.api_implementacion.data.mapper.FavoriteMapper.toFavoriteEntity
 import com.example.api_implementacion.data.remote.SportApiService
 import com.example.api_implementacion.data.remote.TipsAuditApiService
 import com.example.api_implementacion.data.remote.dto.MarginsResponseDto
 import com.example.api_implementacion.data.remote.dto.PredictionDto
+import com.example.api_implementacion.model.FavoriteMatch
 import com.example.api_implementacion.model.MarginModel
 import com.example.api_implementacion.model.MatchModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import java.text.SimpleDateFormat
@@ -17,7 +23,8 @@ import java.util.Locale
 
 class BettingRepository(
     private val tipsAuditApiService: TipsAuditApiService,
-    private val sportApiService: SportApiService
+    private val sportApiService: SportApiService,
+    private val favoriteMatchDao: FavoriteMatchDao
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -95,6 +102,30 @@ class BettingRepository(
                 Log.e("BettingRepository", "Error loading match detail: ${e.message}", e)
                 Result.failure(e)
             }
+        }
+    }
+
+    fun observeFavorites(): Flow<List<FavoriteMatch>> {
+        return favoriteMatchDao.observeFavorites().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    fun observeFavoriteIds(): Flow<Set<Int>> {
+        return favoriteMatchDao.observeFavoriteIds().map { ids ->
+            ids.toSet()
+        }
+    }
+
+    suspend fun addFavorite(match: MatchModel) {
+        withContext(Dispatchers.IO) {
+            favoriteMatchDao.insert(match.toFavoriteEntity())
+        }
+    }
+
+    suspend fun removeFavorite(matchId: Int) {
+        withContext(Dispatchers.IO) {
+            favoriteMatchDao.deleteById(matchId)
         }
     }
 

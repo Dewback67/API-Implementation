@@ -1,8 +1,14 @@
 package com.example.api_implementacion.di
 
+import android.content.Context
+import com.example.api_implementacion.data.local.FavoriteMatchDao
 import com.example.api_implementacion.data.remote.SportApiService
 import com.example.api_implementacion.data.remote.TipsAuditApiService
 import com.example.api_implementacion.data.repository.BettingRepository
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -11,12 +17,23 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
 
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface DatabaseEntryPoint {
+    val favoriteMatchDao: FavoriteMatchDao
+}
+
 interface AppContainer {
     val bettingRepository: BettingRepository
 }
 
-class DefaultAppContainer : AppContainer {
+class DefaultAppContainer(context: Context) : AppContainer {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    private val favoriteMatchDao: FavoriteMatchDao = EntryPointAccessors.fromApplication(
+        context,
+        DatabaseEntryPoint::class.java
+    ).favoriteMatchDao
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -63,6 +80,6 @@ class DefaultAppContainer : AppContainer {
     }
 
     override val bettingRepository: BettingRepository by lazy {
-        BettingRepository(tipsAuditApiService, sportApiService)
+        BettingRepository(tipsAuditApiService, sportApiService, favoriteMatchDao)
     }
 }

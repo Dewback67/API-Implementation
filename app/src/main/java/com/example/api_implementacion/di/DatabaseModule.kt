@@ -1,0 +1,33 @@
+package com.example.api_implementacion.di
+
+import android.content.Context
+import androidx.room.Room
+import com.example.api_implementacion.data.local.BettingDatabase
+import com.example.api_implementacion.data.local.FavoriteMatchDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideBettingDatabase(@ApplicationContext context: Context): BettingDatabase {
+        return Room.databaseBuilder(
+            context,
+            BettingDatabase::class.java,
+            "betting_info.db"
+        ).build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideFavoriteMatchDao(database: BettingDatabase): FavoriteMatchDao {
+        return database.favoriteMatchDao()
+    }
+}
