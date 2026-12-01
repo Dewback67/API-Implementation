@@ -1,6 +1,9 @@
 package com.example.api_implementacion.di
 
 import android.content.Context
+import com.example.api_implementacion.data.local.CachedMarginDao
+import com.example.api_implementacion.data.local.CachedMatchEnrichmentDao
+import com.example.api_implementacion.data.local.CachedPredictionDao
 import com.example.api_implementacion.data.local.FavoriteMatchDao
 import com.example.api_implementacion.data.remote.SportApiService
 import com.example.api_implementacion.data.remote.TipsAuditApiService
@@ -21,6 +24,9 @@ import okhttp3.MediaType.Companion.toMediaType
 @InstallIn(SingletonComponent::class)
 interface DatabaseEntryPoint {
     val favoriteMatchDao: FavoriteMatchDao
+    val cachedPredictionDao: CachedPredictionDao
+    val cachedMarginDao: CachedMarginDao
+    val cachedMatchEnrichmentDao: CachedMatchEnrichmentDao
 }
 
 interface AppContainer {
@@ -30,10 +36,15 @@ interface AppContainer {
 class DefaultAppContainer(context: Context) : AppContainer {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    private val favoriteMatchDao: FavoriteMatchDao = EntryPointAccessors.fromApplication(
+    private val databaseEntryPoint = EntryPointAccessors.fromApplication(
         context,
         DatabaseEntryPoint::class.java
-    ).favoriteMatchDao
+    )
+
+    private val favoriteMatchDao = databaseEntryPoint.favoriteMatchDao
+    private val cachedPredictionDao = databaseEntryPoint.cachedPredictionDao
+    private val cachedMarginDao = databaseEntryPoint.cachedMarginDao
+    private val cachedMatchEnrichmentDao = databaseEntryPoint.cachedMatchEnrichmentDao
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -80,6 +91,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val bettingRepository: BettingRepository by lazy {
-        BettingRepository(tipsAuditApiService, sportApiService, favoriteMatchDao)
+        BettingRepository(
+            tipsAuditApiService,
+            sportApiService,
+            favoriteMatchDao,
+            cachedPredictionDao,
+            cachedMarginDao,
+            cachedMatchEnrichmentDao
+        )
     }
 }

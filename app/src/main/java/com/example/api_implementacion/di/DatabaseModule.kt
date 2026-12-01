@@ -3,6 +3,9 @@ package com.example.api_implementacion.di
 import android.content.Context
 import androidx.room.Room
 import com.example.api_implementacion.data.local.BettingDatabase
+import com.example.api_implementacion.data.local.CachedMarginDao
+import com.example.api_implementacion.data.local.CachedMatchEnrichmentDao
+import com.example.api_implementacion.data.local.CachedPredictionDao
 import com.example.api_implementacion.data.local.FavoriteMatchDao
 import dagger.Module
 import dagger.Provides
@@ -29,5 +32,23 @@ object DatabaseModule {
     @Singleton
     fun provideFavoriteMatchDao(database: BettingDatabase): FavoriteMatchDao {
         return database.favoriteMatchDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCachedPredictionDao(database: BettingDatabase): CachedPredictionDao {
+        return database.cachedPredictionDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCachedMarginDao(database: BettingDatabase): CachedMarginDao {
+        return database.cachedMarginDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCachedMatchEnrichmentDao(database: BettingDatabase): CachedMatchEnrichmentDao {
+        return database.cachedMatchEnrichmentDao()
     }
 }
