@@ -1,16 +1,17 @@
 package com.example.api_implementacion.viewmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.api_implementacion.data.repository.BettingRepository
 import com.example.api_implementacion.model.MarginModel
 import com.example.api_implementacion.model.MatchModel
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class BettingUiState(
     val matches: List<MatchModel> = emptyList(),
@@ -19,10 +20,12 @@ data class BettingUiState(
     val errorMessage: String? = null,
     val selectedLeague: String? = null,
     val selectedDate: String? = null,
-    val selectedMatch: MatchModel? = null
+    val selectedMatch: MatchModel? = null,
+    val favoriteIds: Set<Int> = emptySet()
 )
 
-class BettingViewModel(
+@HiltViewModel
+class BettingViewModel @Inject constructor(
     private val repository: BettingRepository
 ) : ViewModel() {
 
@@ -32,6 +35,7 @@ class BettingViewModel(
     init {
         loadPredictions()
         loadMargins()
+        observeFavoriteIds()
     }
 
     fun loadPredictions(date: String? = null) {
@@ -58,21 +62,30 @@ class BettingViewModel(
         }
     }
 
+    private fun observeFavoriteIds() {
+        viewModelScope.launch {
+            repository.observeFavoriteIds().collect { ids ->
+                _uiState.update { it.copy(favoriteIds = ids) }
+            }
+        }
+    }
+
+    fun toggleFavorite(match: MatchModel) {
+        viewModelScope.launch {
+            val matchId = match.id.toIntOrNull() ?: return@launch
+            if (_uiState.value.favoriteIds.contains(matchId)) {
+                repository.removeFavorite(matchId)
+            } else {
+                repository.addFavorite(match)
+            }
+        }
+    }
+
     fun selectLeague(league: String?) {
         _uiState.update { it.copy(selectedLeague = league) }
     }
 
     fun selectMatch(match: MatchModel?) {
         _uiState.update { it.copy(selectedMatch = match) }
-    }
-
-    companion object {
-        fun provideFactory(repository: BettingRepository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return BettingViewModel(repository) as T
-                }
-            }
     }
 }

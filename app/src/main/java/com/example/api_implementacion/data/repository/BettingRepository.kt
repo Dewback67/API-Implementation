@@ -20,8 +20,11 @@ import kotlinx.serialization.json.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class BettingRepository(
+@Singleton
+class BettingRepository @Inject constructor(
     private val tipsAuditApiService: TipsAuditApiService,
     private val sportApiService: SportApiService,
     private val favoriteMatchDao: FavoriteMatchDao

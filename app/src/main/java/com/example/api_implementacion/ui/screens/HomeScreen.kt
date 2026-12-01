@@ -7,12 +7,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.api_implementacion.model.MatchModel
@@ -26,7 +29,9 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onSelectLeague: (String?) -> Unit,
     onMatchClick: (MatchModel) -> Unit,
-    onNavigateMargins: () -> Unit
+    onNavigateMargins: () -> Unit,
+    onNavigateFavorites: () -> Unit,
+    onFavoriteClick: (MatchModel) -> Unit
 ) {
     val leagues = remember(uiState.matches) {
         uiState.matches.map { it.league }.distinct()
@@ -45,6 +50,9 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text("TipsAudit Betting Info", fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = onNavigateFavorites) {
+                        Icon(Icons.Default.Favorite, contentDescription = "Favorites", tint = Color(0xFFE53935))
+                    }
                     IconButton(onClick = onNavigateMargins) {
                         Icon(Icons.Default.Info, contentDescription = "Margins")
                     }
@@ -135,7 +143,13 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(filteredMatches) { match ->
-                        MatchCard(match = match, onClick = { onMatchClick(match) })
+                        val isFav = match.id.toIntOrNull() in uiState.favoriteIds
+                        MatchCard(
+                            match = match,
+                            isFavorite = isFav,
+                            onClick = { onMatchClick(match) },
+                            onFavoriteClick = { onFavoriteClick(match) }
+                        )
                     }
                 }
             }
@@ -144,7 +158,12 @@ fun HomeScreen(
 }
 
 @Composable
-fun MatchCard(match: MatchModel, onClick: () -> Unit) {
+fun MatchCard(
+    match: MatchModel,
+    isFavorite: Boolean = false,
+    onClick: () -> Unit,
+    onFavoriteClick: () -> Unit = {}
+) {
     Card(
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -157,7 +176,8 @@ fun MatchCard(match: MatchModel, onClick: () -> Unit) {
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = match.league,
@@ -165,11 +185,20 @@ fun MatchCard(match: MatchModel, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = match.kickoffUtc,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = match.kickoffUtc,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    IconButton(onClick = onFavoriteClick) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Toggle Favorite",
+                            tint = if (isFavorite) Color(0xFFE53935) else MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
